@@ -51,7 +51,7 @@ STATUS = {"version": "0.4.2", "edition": "pro", "hostname": "fake-board", "uptim
           "update": {"running": False, "lastOk": True, "lastAgo": 3600, "message": "list updated"},
           "firmware": {"latest": "0.5.2", "available": True, "installing": False, "auto": False,
                        "message": "update available"},
-          "time": int(time.time()), "lastRestart": "crash"}
+          "time": int(time.time()), "lastRestart": "crash", "chipTempC10": 452}
 
 # GET /api/restarts (firmware 0.6), newest first; the first item is the current boot.
 RESTARTS = [{"at": int(time.time()) - 1, "ranFor": 1, "why": "crash", "unexpected": True, "version": "0.4.2"},

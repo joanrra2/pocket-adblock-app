@@ -110,6 +110,8 @@ class Strings(
     val timeUnknown: String,
     val ranFor: String,
     val restartWarning: String,
+    /** The board chip's temperature, e.g. "chip 45.2 °C". */
+    val chipTemp: String,
     // Phone alerts (firmware 0.6 Pro: ntfy / Telegram)
     val menuAlerts: String,
     val alertsIntro: String,
@@ -229,6 +231,7 @@ class Strings(
             timeUnknown = "time unknown",
             ranFor = "ran {0}",
             restartWarning = "Restarted unexpectedly {0} ago: {1}",
+            chipTemp = "chip {0} °C",
             menuAlerts = "Phone alerts",
             alertsIntro = "The board can tell you when it restarts, a PC wakes or goes offline, or an update is installed. You choose what in the board's Settings → Notifications.",
             alertsNotSet = "Alerts aren't set up on this board yet. Open the board and go to Settings → Notifications.",
@@ -345,6 +348,7 @@ class Strings(
             timeUnknown = "hora desconocida",
             ranFor = "funcionó {0}",
             restartWarning = "Reinicio inesperado hace {0}: {1}",
+            chipTemp = "chip {0} °C",
             menuAlerts = "Avisos en el móvil",
             alertsIntro = "La placa puede avisarte cuando se reinicia, un PC se enciende o se apaga, o se instala una actualización. Lo eliges en Ajustes → Notificaciones de la placa.",
             alertsNotSet = "Los avisos aún no están configurados en esta placa. Ábrela y ve a Ajustes → Notificaciones.",
