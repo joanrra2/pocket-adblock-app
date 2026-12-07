@@ -76,6 +76,7 @@ fun BoardScreen(
             }
             Text("${formatInt(st.queries, es)} ${strings.queries}", color = Tokens.muted, fontSize = 12.sp)
             Text("${formatInt(st.blocklist.count, es)} ${strings.listSize}", color = Tokens.muted, fontSize = 12.sp)
+            st.chipTemp?.let { Text(strings.chipTemp.fill(formatDecimal(it, es)), color = Tokens.muted, fontSize = 12.sp) }
         }
         listOfNotNull(session.notice, if (session.setup) strings.setupHint else null).forEach { note ->
             Text(
@@ -111,5 +112,6 @@ internal fun formatInt(n: Long, spanish: Boolean): String {
 
 internal fun formatDecimal(v: Double, spanish: Boolean): String {
     val tenths = (v * 10).roundToLong()
-    return "${tenths / 10}${if (spanish) ',' else '.'}${tenths % 10}"
+    val abs = kotlin.math.abs(tenths)
+    return "${if (tenths < 0) "-" else ""}${abs / 10}${if (spanish) ',' else '.'}${abs % 10}"
 }

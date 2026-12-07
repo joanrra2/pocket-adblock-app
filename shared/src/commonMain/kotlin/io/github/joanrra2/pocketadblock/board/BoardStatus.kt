@@ -21,7 +21,16 @@ data class BoardStatus(
     val time: Long = 0,
     /** Why the board last started ("power on", "crash", ...); empty before firmware 0.6. */
     val lastRestart: String = "",
+    /**
+     * The chip's own temperature in tenths of a °C (firmware 0.7, chips with a sensor:
+     * ESP32-C3, C6, S3); null on the classic ESP32 and older firmware. The die runs
+     * warmer than the room.
+     */
+    val chipTempC10: Int? = null,
 ) {
+    /** [chipTempC10] in °C, or null when the board doesn't report it. */
+    val chipTemp: Double? get() = chipTempC10?.let { it / 10.0 }
+
     /** The last restart was a crash, a watchdog or a power dip (not something a person did). */
     val unexpectedRestart: Boolean get() = isUnexpected(lastRestart)
 

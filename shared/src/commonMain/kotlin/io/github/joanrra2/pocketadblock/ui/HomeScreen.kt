@@ -420,8 +420,12 @@ private fun BoardCard(
             TextButton(onClick = onMenu, modifier = Modifier.testTag("menu-${board.id}")) { Text("⋯", color = Tokens.muted, fontSize = 18.sp) }
         }
         Text(
-            listOfNotNull(board.address.label, st?.edition?.ifEmpty { null }, st?.version?.ifEmpty { null }?.let { "v$it" })
-                .joinToString(" · "),
+            listOfNotNull(
+                board.address.label,
+                st?.edition?.ifEmpty { null },
+                st?.version?.ifEmpty { null }?.let { "v$it" },
+                st?.chipTemp?.let { strings.chipTemp.fill(formatDecimal(it, es)) },
+            ).joinToString(" · "),
             color = Tokens.muted,
             fontSize = 12.sp,
         )

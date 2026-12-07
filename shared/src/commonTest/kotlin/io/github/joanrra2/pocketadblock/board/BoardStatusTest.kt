@@ -16,6 +16,15 @@ class BoardStatusTest {
     }
 
     @Test
+    fun chipTemperatureWhenTheBoardHasASensor() {
+        assertEquals(45.2, BoardStatus.parse("""{"chipTempC10":452}""").chipTemp!!, 0.001)
+        assertEquals(-3.5, BoardStatus.parse("""{"chipTempC10":-35}""").chipTemp!!, 0.001)
+        // Classic ESP32 and firmware before 0.7: no field, nothing shown.
+        kotlin.test.assertNull(BoardStatus.parse("""{"version":"0.6.1"}""").chipTemp)
+        kotlin.test.assertNull(BoardStatus.parse(SAMPLE_STATUS).chipTemp)
+    }
+
+    @Test
     fun missingFieldsGetDefaults() {
         val s = BoardStatus.parse("""{"version":"0.3.0"}""")
         assertEquals("0.3.0", s.version)
