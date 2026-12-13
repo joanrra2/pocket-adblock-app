@@ -2,6 +2,7 @@ package io.github.joanrra2.pocketadblock.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,15 +48,25 @@ import io.github.joanrra2.pocketadblock.store.BoardRepository
 import io.github.joanrra2.pocketadblock.store.LoginGuard
 import io.github.joanrra2.pocketadblock.store.Relocator
 import io.github.joanrra2.pocketadblock.store.SavedBoard
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.launch
+import kotlin.time.TimeSource
 
 /** What a board card shows. */
 sealed interface CardState {
     data object Checking : CardState
-    data class Online(val status: BoardStatus) : CardState
+    /**
+     * [internet] and [newDevices]: firmware 0.8 and later, read every [EXTRAS_MS] (null
+     * on older firmware or until the first read).
+     */
+    data class Online(
+        val status: BoardStatus,
+        val internet: BoardClient.Internet? = null,
+        val newDevices: BoardClient.NewDevices? = null,
+    ) : CardState
     /** Answers, but there is no saved password to read its state. */
     data object Locked : CardState
     data object NeedsLogin : CardState
@@ -68,6 +79,8 @@ sealed interface CardState {
 }
 
 private const val REFRESH_MS = 10_000L
+// The Internet monitor and the new-device list change slowly: every third refresh.
+private const val EXTRAS_MS = 30_000L
 
 @Composable
 fun HomeScreen(
@@ -94,6 +107,9 @@ fun HomeScreen(
     var restartFor by remember { mutableStateOf<SavedBoard?>(null) }
     var restartsFor by remember { mutableStateOf<SavedBoard?>(null) }
     var alertsFor by remember { mutableStateOf<SavedBoard?>(null) }
+    var newDevicesFor by remember { mutableStateOf<SavedBoard?>(null) }
+    // When each board's Internet and new-device state was last read.
+    val extrasAt = remember { mutableMapOf<String, TimeSource.Monotonic.ValueTimeMark>() }
     // Whether the board in the open menu can send alerts (GET /api/settings notifyAvailable;
     // false on Lite builds and older firmware), read each time the menu opens.
     var menuAlerts by remember { mutableStateOf(false) }
@@ -101,6 +117,20 @@ fun HomeScreen(
     var tick by remember { mutableStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+
+    /** The card with the Internet and new-device state: read again when due, else kept. */
+    suspend fun withExtras(b: SavedBoard, password: String, status: BoardStatus): CardState.Online {
+        val prev = states[b.id] as? CardState.Online
+        if (!status.hasInternetMonitor) return CardState.Online(status)
+        val due = extrasAt[b.id]?.let { it.elapsedNow().inWholeMilliseconds >= EXTRAS_MS } ?: true
+        if (!due && prev != null) return CardState.Online(status, prev.internet, prev.newDevices)
+        extrasAt[b.id] = TimeSource.Monotonic.markNow()
+        return coroutineScope {
+            val internet = async { client.internet(b.address, b.user, password) }
+            val devices = async { client.newDevices(b.address, b.user, password) }
+            CardState.Online(status, internet.await() ?: prev?.internet, devices.await() ?: prev?.newDevices)
+        }
+    }
 
     // The saved password goes to a board only while the guard allows it: never again
     // once the board refused it (until someone logs in again), never while it asks to wait.
@@ -114,7 +144,10 @@ fun HomeScreen(
             // During a wait only the login this board already accepted is sent.
             !guard.maySend(b.address, b.user, password) -> CardState.Throttled
             else -> when (val r = client.login(b.address, b.user, password)) {
-                is BoardClient.Login.Ok -> { guard.accepted(b.address, b.user, password); CardState.Online(r.status) }
+                is BoardClient.Login.Ok -> {
+                    guard.accepted(b.address, b.user, password)
+                    withExtras(b, password, r.status)
+                }
                 BoardClient.Login.WrongCredentials -> { guard.refused(b.address, b.user, password); CardState.NeedsLogin }
                 is BoardClient.Login.TooManyAttempts -> { guard.wait(b.address, r.retryAfterSeconds); CardState.Throttled }
                 is BoardClient.Login.Refused -> CardState.Refused(r.message)
@@ -207,6 +240,7 @@ fun HomeScreen(
                         onPause = { pauseFor = b },
                         onResume = { act(b, BoardClient.Blocking.On) },
                         onMenu = { menuFor = b },
+                        onNewDevices = { newDevicesFor = b },
                     )
                 }
             }
@@ -256,6 +290,11 @@ fun HomeScreen(
                     }
                     TextButton(onClick = { menuFor = null; wakeFor = b }, modifier = Modifier.testTag("menu-pocketwake")) {
                         Text(strings.pwMenu, modifier = Modifier.fillMaxWidth())
+                    }
+                    if (st != null && st.hasInternetMonitor) {
+                        TextButton(onClick = { menuFor = null; newDevicesFor = b }, modifier = Modifier.testTag("menu-newdevices")) {
+                            Text(strings.menuNewDevices, modifier = Modifier.fillMaxWidth())
+                        }
                     }
                     if (st != null && menuAlerts) {
                         TextButton(onClick = { menuFor = null; alertsFor = b }, modifier = Modifier.testTag("menu-alerts")) {
@@ -351,6 +390,18 @@ fun HomeScreen(
             onDismiss = { alertsFor = null },
         )
     }
+    newDevicesFor?.let { b ->
+        NewDevicesDialog(
+            title = "${b.name} · ${strings.menuNewDevices}",
+            strings = strings,
+            load = {
+                val password = repo.password(b.id)
+                if (password != null && guard.maySend(b.address, b.user, password)) client.newDevices(b.address, b.user, password)
+                else null
+            },
+            onDismiss = { newDevicesFor = null },
+        )
+    }
     forgetFor?.let { b ->
         AlertDialog(
             onDismissRequest = { forgetFor = null },
@@ -379,6 +430,7 @@ private fun BoardCard(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onMenu: () -> Unit,
+    onNewDevices: () -> Unit,
 ) {
     val es = strings === Strings.ES
     val online = state as? CardState.Online
@@ -440,6 +492,22 @@ private fun BoardCard(
                     if (st.dns.resumeIn > 0) strings.pausedFor.fill((st.dns.resumeIn + 59) / 60) else strings.pausedOff,
                     color = Tokens.warn,
                     fontSize = 12.sp,
+                )
+            }
+        }
+        if (online != null) {
+            internetLine(online.internet, strings)?.let { (text, bad) ->
+                Text(text, color = if (bad) Tokens.bad else Tokens.muted, fontSize = 12.sp, modifier = Modifier.testTag("internet-${board.id}"))
+            }
+            online.internet?.takeIf { it.online && it.outagesToday > 0 }?.let {
+                Text(strings.internetOutages.fill(it.outagesToday), color = Tokens.warn, fontSize = 12.sp)
+            }
+            newDevicesLine(online.newDevices, strings)?.let {
+                Text(
+                    it,
+                    color = Tokens.warn,
+                    fontSize = 12.sp,
+                    modifier = Modifier.clickable(onClick = onNewDevices).testTag("newdevices-${board.id}"),
                 )
             }
         }

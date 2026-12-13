@@ -8,6 +8,10 @@ serialization = "1.13.0"
 ktor = "3.6.1"
 activityCompose = "1.13.0"
 biometric = "1.1.0"
+# biometric 1.1.0 brings fragment 1.2.5, which refuses the request codes of
+# rememberLauncherForActivityResult ("Can only use lower 16 bits"): the board page's
+# file picker and "save as" need a current one.
+fragment = "1.9.1"
 junit = "4.13.2"
 
 [libraries]
@@ -25,6 +29,7 @@ ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "kto
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
 junit = { module = "junit:junit", version.ref = "junit" }
 
 [plugins]

@@ -196,4 +196,61 @@ class BoardClientTest {
         assertFalse(old.mqttSettings(board, TEST_USER, TEST_PASSWORD)!!.notifyAvailable)
         assertEquals(null, old.notify(board, TEST_USER, TEST_PASSWORD))
     }
+
+    @Test
+    fun readsTheCrashDetail() = runTest {
+        // Firmware 0.7.1 adds "detail" to crash restarts only.
+        val c = BoardClient(HttpClient(MockEngine {
+            respond(
+                """{"time":1795040000,"items":[{"at":1795039700,"ranFor":300,"why":"crash","unexpected":true,"version":"0.7.1",
+                   "detail":"task httpd: LoadProhibited at 0x42012345"},{"at":0,"ranFor":60,"why":"power on","unexpected":false,"version":"0.7.1"}]}""",
+                HttpStatusCode.OK,
+            )
+        }))
+        val r = c.restarts(board, TEST_USER, TEST_PASSWORD)!!
+        assertEquals("task httpd: LoadProhibited at 0x42012345", r.items[0].detail)
+        assertEquals("", r.items[1].detail)
+    }
+
+    @Test
+    fun readsTheInternetMonitor() = runTest {
+        // Shape of firmware 0.8 web_server.cpp getInternet (history arrays trimmed).
+        val c = BoardClient(HttpClient(MockEngine { req ->
+            if (req.url.encodedPath != "/api/internet") respond("", HttpStatusCode.NotFound)
+            else respond(
+                """{"known":true,"online":true,"latency":15,"lastAgo":4,"downFor":0,"slotSeconds":600,
+                   "avg":[14,15],"max":[30,18],"probes":[60,24],"fails":[0,0],
+                   "outages":[{"ago":7200,"seconds":95,"ongoing":false},{"ago":100000,"seconds":30,"ongoing":false}]}""",
+                HttpStatusCode.OK,
+            )
+        }))
+        val i = c.internet(board, TEST_USER, TEST_PASSWORD)!!
+        assertTrue(i.known)
+        assertTrue(i.online)
+        assertEquals(15, i.latency)
+        assertEquals(2, i.outages.size)
+        assertEquals(1, i.outagesToday)
+        // Firmware before 0.8 has no such page.
+        assertEquals(null, BoardClient(HttpClient(MockEngine { respond("not found", HttpStatusCode.NotFound) }))
+            .internet(board, TEST_USER, TEST_PASSWORD))
+    }
+
+    @Test
+    fun readsTheNewDevices() = runTest {
+        // Shape of firmware 0.8 web_new_devices.cpp getNewDevices.
+        val c = BoardClient(HttpClient(MockEngine { req ->
+            if (req.url.encodedPath != "/api/newdevices") respond("", HttpStatusCode.NotFound)
+            else respond(
+                """{"known":14,"max":256,"learning":false,"learnLeft":0,"recent":[
+                   {"ip":"192.168.1.77","mac":"aa:bb:cc:00:11:22","ago":600},
+                   {"ip":"192.168.1.80","mac":"aa:bb:cc:00:11:33","ago":90000}]}""",
+                HttpStatusCode.OK,
+            )
+        }))
+        val d = c.newDevices(board, TEST_USER, TEST_PASSWORD)!!
+        assertEquals(14, d.known)
+        assertFalse(d.learning)
+        assertEquals(2, d.recent.size)
+        assertEquals(listOf("192.168.1.77"), d.today.map { it.ip })
+    }
 }

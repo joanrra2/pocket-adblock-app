@@ -2,6 +2,7 @@ package io.github.joanrra2.pocketadblock.board
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class BoardStatusTest {
@@ -56,5 +57,19 @@ class BoardStatusTest {
         for (why in listOf("crash", "watchdog")) kotlin.test.assertTrue(BoardStatus.isUnexpected(why), why)
         for (why in listOf("power on", "firmware update", "restarted from the web UI", "factory reset", "settings restored", ""))
             kotlin.test.assertFalse(BoardStatus.isUnexpected(why), why)
+    }
+
+    @Test
+    fun firmwareVersions() {
+        fun v(version: String) = BoardStatus(version = version)
+        assertTrue(v("0.8.0").hasInternetMonitor)
+        assertTrue(v("v0.8.1").hasInternetMonitor)
+        assertTrue(v("0.10.0").firmwareAtLeast(0, 8))
+        assertTrue(v("1.0.0").firmwareAtLeast(0, 8))
+        assertTrue(v("0.8.0-dev").hasInternetMonitor)
+        assertFalse(v("0.7.3").hasInternetMonitor)
+        assertFalse(v("0.7.3-dev").hasInternetMonitor)
+        assertFalse(v("").hasInternetMonitor)
+        assertFalse(v("dev").hasInternetMonitor)
     }
 }

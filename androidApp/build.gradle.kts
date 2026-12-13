@@ -66,4 +66,5 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     // MainActivity is a FragmentActivity (BiometricPrompt).
     implementation(libs.androidx.biometric)
+    implementation(libs.androidx.fragment)
 }

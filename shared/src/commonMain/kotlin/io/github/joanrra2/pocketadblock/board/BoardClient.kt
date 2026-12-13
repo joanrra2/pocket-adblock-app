@@ -122,6 +122,8 @@ class BoardClient(engineClient: HttpClient, private val logFailures: Boolean = f
             /** Crash, watchdog or power dip. */
             val unexpected: Boolean = false,
             val version: String = "",
+            /** Firmware 0.7.1: what crashed (task, cause, address), when the board knows it. */
+            val detail: String = "",
         )
     }
 
@@ -193,6 +195,56 @@ class BoardClient(engineClient: HttpClient, private val logFailures: Boolean = f
             null
         }
     }
+
+    /**
+     * GET /api/internet (firmware 0.8): the board pings the Internet every 10 s.
+     * [known]: at least one answer since it started. [latency]: the last round trip in ms.
+     * [downFor]: seconds offline so far (0 when online). The per-10-minute history the
+     * board also sends is not read here.
+     */
+    @kotlinx.serialization.Serializable
+    data class Internet(
+        val known: Boolean = false,
+        val online: Boolean = false,
+        val latency: Int = 0,
+        val downFor: Long = 0,
+        val outages: List<Outage> = emptyList(),
+    ) {
+        /** [ago]: seconds since it started; [ongoing]: still offline. */
+        @kotlinx.serialization.Serializable
+        data class Outage(val ago: Long = 0, val seconds: Long = 0, val ongoing: Boolean = false)
+
+        /** Outages that started in the last 24 hours. */
+        val outagesToday: Int get() = outages.count { it.ago < 86_400 }
+    }
+
+    /** Reads the Internet monitor, or null when the board can't be read or doesn't have it. */
+    suspend fun internet(address: BoardAddress, user: String, password: String): Internet? =
+        getJson(address, user, password, "/api/internet", Internet.serializer())
+
+    /**
+     * GET /api/newdevices (firmware 0.8): devices the board never saw before. While
+     * [learning] (the first days) it only learns, for [learnLeft] more seconds. [recent]
+     * are the new ones since it last started, newest first; [Recent.ago] is in seconds.
+     */
+    @kotlinx.serialization.Serializable
+    data class NewDevices(
+        val known: Int = 0,
+        val max: Int = 0,
+        val learning: Boolean = false,
+        val learnLeft: Long = 0,
+        val recent: List<Recent> = emptyList(),
+    ) {
+        @kotlinx.serialization.Serializable
+        data class Recent(val ip: String = "", val mac: String = "", val ago: Long = 0)
+
+        /** New devices that joined in the last 24 hours. */
+        val today: List<Recent> get() = recent.filter { it.ago < 86_400 }
+    }
+
+    /** Reads the new-device list, or null when the board can't be read or doesn't have it. */
+    suspend fun newDevices(address: BoardAddress, user: String, password: String): NewDevices? =
+        getJson(address, user, password, "/api/newdevices", NewDevices.serializer())
 
     /** How to change blocking with POST /api/blocking. */
     sealed interface Blocking {

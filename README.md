@@ -76,7 +76,7 @@ CI builds both apps on every push; on Windows the iOS targets are skipped.
 Check against a real board on your network (sends no password):
 
 ```bash
-POCKETADBLOCK_IT=1 POCKETADBLOCK_BOARD=192.168.18.23 ./gradlew :shared:jvmTest --tests '*RealBoardCheck*'
+POCKETADBLOCK_IT=1 POCKETADBLOCK_BOARD=192.168.1.50 ./gradlew :shared:jvmTest --tests '*RealBoardCheck*'
 ```
 
 End-to-end test on an Android emulator (GitHub Actions, `.github/workflows/e2e.yml`):

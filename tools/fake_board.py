@@ -11,8 +11,11 @@ Like firmware 0.6, 5 different wrong passwords in a row make it answer 429 with
 Retry-After (5 s, then doubling up to 600 s; FAKE_LOCK_SECONDS sets the first wait);
 the same wrong password repeated does not count, and the right password keeps working
 during the wait. It reports a crash as its last restart, keeps a restart history
-(/api/restarts) and offers an update (0.5.2) to try the app's install and restart.
+(/api/restarts) and offers an update (0.8.1) to try the app's install and restart.
 It is a Pro build with alerts set up on ntfy (/api/notify) to try the app's Phone alerts.
+Like firmware 0.8 it has the Internet monitor (/api/internet) and one new device
+(/api/newdevices). Its page has a file input, a saved log (a blob: download), the
+backup link (an attachment) and a copy button, to try the app's web view with files.
 
     python tools/fake_board.py [port]          # default 8080
     adb reverse tcp:8080 tcp:8080              # phone over USB, then type 127.0.0.1:8080
@@ -42,21 +45,43 @@ async function poll(){
     document.getElementById('n').textContent='polls: '+n}
   catch(e){document.getElementById('s').innerHTML='<span class=bad>fetch failed: '+e+'</span>'}}
 poll();setInterval(poll,2000);
+</script>
+<h3>Files</h3>
+<p><input type=file id=f> <span id=fi></span></p>
+<p><button id=log>Save log</button> <a href="/api/backup">Download a backup</a></p>
+<p><button id=cp>Copy link</button> <span id=cs></span></p>
+<script>
+const $=id=>document.getElementById(id);
+$('f').onchange=e=>{const x=e.target.files[0];$('fi').textContent=x?'picked '+x.name+' ('+x.size+' B)':'nothing picked'};
+$('log').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['fake board log\\n'],{type:'text/plain'}));
+  a.download='pocket-adblock-log.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('cp').onclick=async()=>{try{await navigator.clipboard.writeText('https://example.test/pocket-wake-link');$('cs').textContent='copied'}
+  catch(e){$('cs').textContent='copy failed: '+e}};
 </script>"""
 
-STATUS = {"version": "0.4.2", "edition": "pro", "hostname": "fake-board", "uptime": 1,
+STATUS = {"version": "0.8.0", "edition": "pro", "hostname": "fake-board", "uptime": 1,
           "defaultPassword": False, "wifi": {"ssid": "Test", "ip": "127.0.0.1", "rssi": -58},
           "dns": {"blocking": True, "resumeIn": 0, "blocked": 25, "allowed": 75},
           "blocklist": {"count": 140212},
           "update": {"running": False, "lastOk": True, "lastAgo": 3600, "message": "list updated"},
-          "firmware": {"latest": "0.5.2", "available": True, "installing": False, "auto": False,
+          "firmware": {"latest": "0.8.1", "available": True, "installing": False, "auto": False,
                        "message": "update available"},
           "time": int(time.time()), "lastRestart": "crash", "chipTempC10": 452}
 
 # GET /api/restarts (firmware 0.6), newest first; the first item is the current boot.
-RESTARTS = [{"at": int(time.time()) - 1, "ranFor": 1, "why": "crash", "unexpected": True, "version": "0.4.2"},
+RESTARTS = [{"at": int(time.time()) - 1, "ranFor": 1, "why": "crash", "unexpected": True, "version": "0.8.0",
+             "detail": "task httpd: LoadProhibited at 0x42012345 (made up)"},
             {"at": int(time.time()) - 2 * 86400, "ranFor": 2 * 86400 - 1, "why": "firmware update",
-             "unexpected": False, "version": "0.4.2"}]
+             "unexpected": False, "version": "0.8.0"}]
+
+# GET /api/internet and /api/newdevices (firmware 0.8). History arrays left empty.
+STARTED = time.time()
+INTERNET = {"known": True, "online": True, "latency": 18, "lastAgo": 3, "downFor": 0, "slotSeconds": 600,
+            "avg": [], "max": [], "probes": [], "fails": [],
+            "outages": [{"ago": 5400, "seconds": 75, "ongoing": False}]}
+NEW_DEVICES = {"known": 12, "max": 256, "learning": False, "learnLeft": 0,
+               "recent": [{"ip": "192.168.1.77", "mac": "aa:bb:cc:00:11:22", "ago": 720}]}
+BACKUP = b"# Pocket AdBlock backup (fake board)\nsettings=ZmFrZQ==\n"
 
 # Login limit state: the different wrong passwords seen, and when logins open again.
 WRONG = set()
@@ -115,6 +140,14 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/notify":
                 NOTIFY["ntfy"]["ago"] = int(time.monotonic() - NOTIFY_SENT_AT) if NOTIFY_SENT_AT else -1
                 return self.send(200, json.dumps(NOTIFY).encode(), "application/json")
+            if self.path == "/api/internet":
+                return self.send(200, json.dumps(INTERNET).encode(), "application/json")
+            if self.path == "/api/newdevices":
+                body = dict(NEW_DEVICES, recent=[dict(d, ago=d["ago"] + int(time.time() - STARTED)) for d in NEW_DEVICES["recent"]])
+                return self.send(200, json.dumps(body).encode(), "application/json")
+            if self.path == "/api/backup":
+                return self.send(200, BACKUP, "text/plain; charset=utf-8",
+                                 {"Content-Disposition": 'attachment; filename="pocket-adblock-backup.txt"'})
             if self.path == "/api/restarts":
                 RESTARTS[0]["ranFor"] = STATUS["uptime"]
                 body = {"time": int(time.time()), "items": RESTARTS}
