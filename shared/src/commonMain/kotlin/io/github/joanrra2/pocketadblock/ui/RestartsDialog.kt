@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,6 +68,10 @@ fun RestartsDialog(
                                     fontSize = 14.sp,
                                 )
                                 Text(restartLine(i, item, r.time, strings), color = Tokens.muted, fontSize = 12.sp)
+                                // Firmware 0.7.1: what crashed, for a bug report.
+                                if (item.detail.isNotEmpty()) {
+                                    Text(item.detail, color = Tokens.muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                                }
                             }
                         }
                     }

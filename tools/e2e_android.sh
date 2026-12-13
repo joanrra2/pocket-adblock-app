@@ -142,14 +142,18 @@ shot "1-board-page"
 step "back to the board list"
 adb shell input keyevent KEYCODE_BACK
 wait_for 'resource-id="menu-fake-board"'
-wait_for 'text="update 0.5.2"'
+wait_for 'text="update 0.8.1"'
 wait_for 'Restarted unexpectedly'
+# Firmware 0.8: the Internet monitor and the new device on the card.
+wait_for 'text="Internet 18 ms"'
+wait_for 'New device on the network: 192.168.1.77'
 shot "2-board-list"
 
 step "restart history"
 tap 'resource-id="menu-fake-board"'
 tap 'text="Restart history"'
 wait_for 'now, running for'
+wait_for 'LoadProhibited at 0x42012345'
 wait_for 'text="firmware update"'
 shot "2a-restarts"
 tap 'text="Close"'
@@ -167,7 +171,7 @@ grep -q "200 POST /api/notify test" "$OUT/fake_board.log" || fail "the test aler
 
 step "install the offered update, then restart"
 tap 'resource-id="menu-fake-board"'
-tap 'text="Install update 0.5.2"'
+tap 'text="Install update 0.8.1"'
 # Dialogs don't expose test tags to UI Automator: tap by text.
 tap 'text="Install"'
 wait_for 'is installing the update'
@@ -178,7 +182,7 @@ tap 'text="Restart"'
 wait_for 'Restart the board?'
 tap 'text="Restart"'
 wait_for 'is restarting'
-wait_for 'v0.5.2'
+wait_for 'v0.8.1'
 shot "2b-updated"
 
 step "Set up Pocket Wake"

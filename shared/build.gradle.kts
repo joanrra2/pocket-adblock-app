@@ -46,6 +46,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.biometric)
+            implementation(libs.androidx.fragment)
         }
         jvmMain.dependencies {
             implementation(libs.ktor.client.okhttp)

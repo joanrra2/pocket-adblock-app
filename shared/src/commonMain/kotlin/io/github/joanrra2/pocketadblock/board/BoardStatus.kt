@@ -28,6 +28,20 @@ data class BoardStatus(
      */
     val chipTempC10: Int? = null,
 ) {
+    /**
+     * The firmware is [major].[minor] or newer. A pre-release ("0.8.0-dev") counts as its
+     * own number; an unreadable version counts as old.
+     */
+    fun firmwareAtLeast(major: Int, minor: Int): Boolean {
+        val parts = version.removePrefix("v").split('.', '-')
+        val ma = parts.getOrNull(0)?.toIntOrNull() ?: return false
+        val mi = parts.getOrNull(1)?.toIntOrNull() ?: return false
+        return ma > major || (ma == major && mi >= minor)
+    }
+
+    /** Firmware 0.8: Internet monitor and new-device list (Lite and Pro). */
+    val hasInternetMonitor: Boolean get() = firmwareAtLeast(0, 8)
+
     /** [chipTempC10] in °C, or null when the board doesn't report it. */
     val chipTemp: Double? get() = chipTempC10?.let { it / 10.0 }
 
