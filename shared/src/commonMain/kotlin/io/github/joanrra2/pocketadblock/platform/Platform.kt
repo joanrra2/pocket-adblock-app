@@ -1,6 +1,7 @@
 package io.github.joanrra2.pocketadblock.platform
 
 import io.github.joanrra2.pocketadblock.net.LocalNetwork
+import io.github.joanrra2.pocketadblock.update.AppUpdater
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.Flow
 
@@ -44,6 +45,12 @@ interface Platform {
 
     /** Asks for the fingerprint, face or screen lock. True when the user passed it. */
     suspend fun authenticate(title: String, subtitle: String, cancel: String): Boolean
+
+    /**
+     * Installs app updates from the GitHub releases (Android). Null where the app can't
+     * update itself (iOS: installed and signed from a computer), so nothing is checked there.
+     */
+    val updater: AppUpdater? get() = null
 }
 
 fun interface MdnsBrowser {

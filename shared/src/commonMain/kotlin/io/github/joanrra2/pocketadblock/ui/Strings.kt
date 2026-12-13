@@ -144,6 +144,18 @@ class Strings(
     val alertsTest: String,
     val alertsTestSent: String,
     val alertsUnavailable: String,
+    // App updates (Android: from the GitHub releases)
+    val updateAvailable: String,
+    val updateNow: String,
+    val updateLater: String,
+    val updateWhatsNew: String,
+    val updateDownloading: String,
+    val updateAllow: String,
+    val updateConfirm: String,
+    val updateChecksum: String,
+    val updateFailed: String,
+    val updateCheck: String,
+    val updateCheckNote: String,
 ) {
     companion object {
         fun forLanguage(code: String): Strings = if (code.lowercase().startsWith("es")) ES else EN
@@ -278,6 +290,17 @@ class Strings(
             alertsTest = "Send a test alert",
             alertsTestSent = "{0} sent a test alert.",
             alertsUnavailable = "Couldn't read this board's alert settings.",
+            updateAvailable = "Pocket AdBlock {0} is available",
+            updateNow = "Update",
+            updateLater = "Later",
+            updateWhatsNew = "What's new",
+            updateDownloading = "Downloading the update… {0}",
+            updateAllow = "Allow Pocket AdBlock to install apps (it opened in Settings), then tap Update again.",
+            updateConfirm = "Confirm the update in the installer.",
+            updateChecksum = "The download didn't match the release's checksum, so it wasn't installed. Try again later.",
+            updateFailed = "The update didn't download: {0}",
+            updateCheck = "Check for app updates",
+            updateCheckNote = "Version {0}. Once a day, the app asks GitHub for the latest release.",
         )
 
         val ES = Strings(
@@ -410,6 +433,17 @@ class Strings(
             alertsTest = "Enviar un aviso de prueba",
             alertsTestSent = "{0} ha enviado un aviso de prueba.",
             alertsUnavailable = "No se pudieron leer los avisos de esta placa.",
+            updateAvailable = "Pocket AdBlock {0} está disponible",
+            updateNow = "Actualizar",
+            updateLater = "Más tarde",
+            updateWhatsNew = "Novedades",
+            updateDownloading = "Descargando la actualización… {0}",
+            updateAllow = "Permite que Pocket AdBlock instale apps (se ha abierto en Ajustes) y vuelve a pulsar Actualizar.",
+            updateConfirm = "Confirma la actualización en el instalador.",
+            updateChecksum = "La descarga no coincide con la suma de comprobación de la versión, así que no se ha instalado. Inténtalo más tarde.",
+            updateFailed = "No se ha podido descargar la actualización: {0}",
+            updateCheck = "Buscar actualizaciones de la app",
+            updateCheckNote = "Versión {0}. Una vez al día, la app consulta en GitHub la última versión.",
         )
     }
 }
