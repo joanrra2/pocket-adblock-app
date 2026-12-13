@@ -52,6 +52,7 @@ fun App(platform: Platform, modifier: Modifier = Modifier) {
     var loginFor by remember { mutableStateOf<LoginTarget?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val updates = rememberAppUpdates(platform)
 
     suspend fun unlock(board: SavedBoard): Boolean =
         !board.requireUnlock || !platform.canAuthenticate() ||
@@ -152,6 +153,7 @@ fun App(platform: Platform, modifier: Modifier = Modifier) {
                     savedAddresses = boards.map { it.address }.toSet(),
                     onBack = if (boards.isNotEmpty()) ({ screen = Screen.Home }) else null,
                     onConnect = ::connectFound,
+                    top = { updates?.let { UpdateBanner(it, strings, platform::openInBrowser) } },
                 )
                 else -> HomeScreen(
                     strings = strings,
@@ -165,6 +167,9 @@ fun App(platform: Platform, modifier: Modifier = Modifier) {
                     onAdd = { notice = null; screen = Screen.Search },
                     openPocketWake = platform::openPocketWake,
                     openNtfy = platform::openNtfy,
+                    top = { updates?.let { UpdateBanner(it, strings, platform::openInBrowser) } },
+                    // Only builds that can update (release builds) show the switch.
+                    bottom = { updates?.takeIf { it.updater.currentVersion != null }?.let { UpdateSwitch(it, strings) } },
                 )
             }
             loginFor?.let { target ->

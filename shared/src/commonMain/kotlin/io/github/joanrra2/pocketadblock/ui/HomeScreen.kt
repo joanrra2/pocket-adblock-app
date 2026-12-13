@@ -95,6 +95,10 @@ fun HomeScreen(
     onAdd: () -> Unit,
     openPocketWake: (String) -> Boolean,
     openNtfy: (appLink: String, webLink: String) -> Boolean,
+    /** Above the boards (an app update on offer). */
+    top: @Composable () -> Unit = {},
+    /** Below the boards (the update check switch). */
+    bottom: @Composable () -> Unit = {},
 ) {
     val boards by repo.boards.collectAsState()
     val states = remember { mutableStateMapOf<String, CardState>() }
@@ -224,6 +228,7 @@ fun HomeScreen(
                 modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
             )
             (message ?: notice)?.let { Text(it, color = Tokens.warn, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp)) }
+            top()
             if (boards.isEmpty()) Text(strings.noBoards, color = Tokens.muted, fontSize = 14.sp)
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -243,6 +248,7 @@ fun HomeScreen(
                         onNewDevices = { newDevicesFor = b },
                     )
                 }
+                item(key = "bottom") { bottom() }
             }
         }
         Button(

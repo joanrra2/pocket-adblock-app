@@ -11,6 +11,12 @@ val releaseKeystore: String? = providers.environmentVariable("POCKETADBLOCK_KEYS
 val ciRunNumber: Int? = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toIntOrNull()
 val ciVersion: String? = providers.environmentVariable("POCKETADBLOCK_VERSION").orNull?.removePrefix("v")
 
+// App updates come from this repository's latest GitHub release. For a local test, point
+// a build at a release feed on this computer (10.0.2.2 from the emulator):
+// -PupdateFeed=http://10.0.2.2:8081/latest
+val updateFeed: String = providers.gradleProperty("updateFeed").orNull
+    ?: "https://api.github.com/repos/joanrra2/pocket-adblock-app/releases/latest"
+
 android {
     namespace = "io.github.joanrra2.pocketadblock"
     compileSdk {
@@ -23,6 +29,7 @@ android {
         targetSdk = 36
         versionCode = ciRunNumber ?: 1
         versionName = ciVersion ?: "0.1.0-dev"
+        buildConfigField("String", "UPDATE_FEED", "\"$updateFeed\"")
     }
 
     signingConfigs {
@@ -58,6 +65,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

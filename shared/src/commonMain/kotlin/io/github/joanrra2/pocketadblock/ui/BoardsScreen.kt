@@ -61,6 +61,8 @@ fun BoardsScreen(
     savedAddresses: Set<BoardAddress>,
     onBack: (() -> Unit)?,
     onConnect: (FoundBoard) -> Unit,
+    /** Under the title (an app update on offer). */
+    top: @Composable () -> Unit = {},
 ) {
     PlatformBackHandler(enabled = onBack != null) { onBack?.invoke() }
     var state by remember { mutableStateOf(DiscoveryState(running = true)) }
@@ -112,6 +114,7 @@ fun BoardsScreen(
                 color = Tokens.text,
             )
         }
+        top()
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val net = state.network

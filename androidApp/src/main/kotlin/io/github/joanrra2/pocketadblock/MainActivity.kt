@@ -12,7 +12,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val platform = AndroidPlatform(this)
+        val platform = AndroidPlatform(this, BuildConfig.UPDATE_FEED.ifEmpty { null })
         setContent { AndroidApp(platform) }
     }
 }

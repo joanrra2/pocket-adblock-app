@@ -12,6 +12,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import io.github.joanrra2.pocketadblock.net.LocalNetwork
+import io.github.joanrra2.pocketadblock.update.AppUpdater
 import io.github.joanrra2.pocketadblock.wake.PocketWakeLink
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
@@ -20,8 +21,14 @@ import java.net.Inet4Address
 import java.util.Locale
 import kotlin.coroutines.resume
 
-class AndroidPlatform(private val activity: FragmentActivity) : Platform {
+/**
+ * [updateFeed]: where app updates are read (GitHub's latest release), or null for builds
+ * that never update themselves.
+ */
+class AndroidPlatform(private val activity: FragmentActivity, updateFeed: String? = null) : Platform {
     private val context = activity.applicationContext
+
+    override val updater: AppUpdater? = updateFeed?.let { AndroidUpdater(context, it) }
 
     override val mdns: MdnsBrowser = AndroidMdns(context)
     override val settings: KeyValueStore = PrefsStore(context, "app")

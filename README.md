@@ -17,13 +17,22 @@ started on the iPhone simulator in CI; not yet run on a real iPhone.
 - **Android**: download `pocket-adblock-<version>.apk` from the
   [latest release](https://github.com/joanrra2/pocket-adblock-app/releases/latest) on the
   phone and open it. Updates install over the previous version.
+
+  After that the app checks the latest release once a day and offers new versions
+  ("Pocket AdBlock 0.5.0 is available"). **Update** downloads the APK, checks it against
+  the release's `SHA256SUMS.txt` and opens Android's installer, which asks you to
+  confirm. The first time, Android asks you to allow Pocket AdBlock to install apps, and
+  Google Play Protect may offer to scan it, as with the first install. Android only
+  installs it over the app you have if it is signed with the same key. Turn the check off
+  under the board list (**Check for app updates**).
 - **iPhone**: download `pocket-adblock-<version>-unsigned.ipa` and sign it with your own
   Apple ID using a sideloading tool on a computer, such as
   [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io). Then trust your
   Apple ID in Settings → General → VPN & Device Management, turn on Developer Mode
   (Settings → Privacy & Security) and allow Local Network access when the app asks.
   With a free Apple ID the app must be signed again every 7 days (AltStore can do it by
-  itself), and up to 3 such apps can be installed at a time.
+  itself), and up to 3 such apps can be installed at a time. The iPhone app doesn't check
+  for updates: install a new release the same way.
 
 ## What it does
 
@@ -96,8 +105,8 @@ trying the login, the web view and pause without a real board:
 
 ```
 shared/       Kotlin Multiplatform + Compose Multiplatform
-  commonMain  discovery, board client, saved boards, screens, ES/EN text
-  androidMain NsdManager mDNS, Keystore, BiometricPrompt, WebView with auto-login
+  commonMain  discovery, board client, saved boards, screens, ES/EN text, update check
+  androidMain NsdManager mDNS, Keystore, BiometricPrompt, WebView with auto-login, updater
   iosMain     Bonjour, getifaddrs, Keychain, Face ID, WKWebView with auto-login
   jvmMain     PC runner for tests
 androidApp/   the Android app (MainActivity, manifest, icon)
@@ -107,8 +116,10 @@ tools/        fake board for testing
 
 ## Privacy
 
-The app talks only to boards on your network. No analytics, no crash reporting, no
-accounts. Plain HTTP is used only with private, link-local and `.local` addresses,
+The app talks only to boards on your network, plus, on Android, GitHub once a day to
+see whether there is a newer release (an anonymous request to `api.github.com`; GitHub
+sees your IP address, as when you open the release page). Turn it off under the board
+list. No analytics, no crash reporting, no accounts. Plain HTTP is used only with private, link-local and `.local` addresses,
 the same trust model as the board's web page.
 
 ## License
